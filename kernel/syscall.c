@@ -175,7 +175,6 @@ syscall(void)
     p->trapframe->a0 = syscalls[num]();
 
     if ((p->mask >> num) & 1) {
-      // %d is PID, %s is function name, %d is the return value saved at register a0
       printk("syscall %s -> %ld\n", syscall_names[num], (long)p->trapframe->a0);
     }
   } else {
