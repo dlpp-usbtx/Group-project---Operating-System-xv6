@@ -1,0 +1,174 @@
+diff --git a/Makefile b/Makefile
+index af1e7a5..fdb9a65 100644
+--- a/Makefile
++++ b/Makefile
+@@ -150,6 +150,7 @@ UPROGS=\
+ 	$U/_forphan\
+ 	$U/_dorphan\
+ 	$U/_sync\
++	$U/_trace\
+ 
+ fs.img: mkfs/mkfs README $(UPROGS)
+ 	mkfs/mkfs fs.img README $(UPROGS)
+diff --git a/kernel/proc.c b/kernel/proc.c
+index f4c1668..679a4ee 100644
+--- a/kernel/proc.c
++++ b/kernel/proc.c
+@@ -281,6 +281,8 @@ kfork(void)
+   // Cause fork to return 0 in the child.
+   np->trapframe->a0 = 0;
+ 
++  np->mask = p->mask;
++
+   // increment reference counts on open file descriptors.
+   for (i = 0; i < NOFILE; i++)
+     if (p->ofile[i])
+diff --git a/kernel/proc.h b/kernel/proc.h
+index 5603697..220745d 100644
+--- a/kernel/proc.h
++++ b/kernel/proc.h
+@@ -89,6 +89,8 @@ struct proc {
+   int xstate;           // Exit status to be returned to parent's wait
+   int pid;              // Process ID
+ 
++  int mask;
++
+   // wait_lock must be held when using this:
+   struct proc *parent; // Parent process
+ 
+diff --git a/kernel/syscall.c b/kernel/syscall.c
+index 1800f20..1107d24 100644
+--- a/kernel/syscall.c
++++ b/kernel/syscall.c
+@@ -103,6 +103,7 @@ extern uint64 sys_link(void);
+ extern uint64 sys_mkdir(void);
+ extern uint64 sys_close(void);
+ extern uint64 sys_sync(void);
++extern uint64 sys_trace(void);
+ 
+ // An array mapping syscall numbers from syscall.h
+ // to the function that handles the system call.
+@@ -130,9 +131,37 @@ static uint64 (*syscalls[])(void) = {
+   [SYS_mkdir]   = sys_mkdir,
+   [SYS_close]   = sys_close,
+   [SYS_sync]    = sys_sync,
++  [SYS_trace]   = sys_trace,
+   // clang-format on
+ };
+ 
++static char *syscall_names[] = {
++[SYS_fork]    "fork",
++[SYS_exit]    "exit",
++[SYS_wait]    "wait",
++[SYS_pipe]    "pipe",
++[SYS_read]    "read",
++[SYS_write]   "write",
++[SYS_close]   "close",
++[SYS_kill]    "kill",
++[SYS_exec]    "exec",
++[SYS_open]    "open",
++[SYS_mknod]   "mknod",
++[SYS_unlink]  "unlink",
++[SYS_fstat]   "fstat",
++[SYS_link]    "link",
++[SYS_mkdir]   "mkdir",
++[SYS_chdir]   "chdir",
++[SYS_dup]     "dup",
++[SYS_getpid]  "getpid",
++[SYS_sbrk]    "sbrk",
++[SYS_pause]   "pause",
++[SYS_uptime]  "uptime",
++[SYS_sync]    "sync",
++[SYS_trace]   "trace", 
++};
++
++
+ void
+ syscall(void)
+ {
+@@ -144,6 +173,10 @@ syscall(void)
+     // Use num to lookup the system call function for num, call it,
+     // and store its return value in p->trapframe->a0
+     p->trapframe->a0 = syscalls[num]();
++
++    if ((p->mask >> num) & 1) {
++      printk("syscall %s -> %ld\n", syscall_names[num], (long)p->trapframe->a0);
++    }
+   } else {
+     printk("%d %s: unknown sys call %d\n", p->pid, p->name, num);
+     p->trapframe->a0 = -1;
+diff --git a/kernel/syscall.h b/kernel/syscall.h
+index 5a4a39f..f66fb28 100644
+--- a/kernel/syscall.h
++++ b/kernel/syscall.h
+@@ -21,3 +21,4 @@
+ #define SYS_mkdir  20
+ #define SYS_close  21
+ #define SYS_sync   22
++#define SYS_trace  23
+diff --git a/kernel/sysproc.c b/kernel/sysproc.c
+index cd25557..d08d20c 100644
+--- a/kernel/sysproc.c
++++ b/kernel/sysproc.c
+@@ -110,3 +110,12 @@ sys_uptime(void)
+   release(&tickslock);
+   return xticks;
+ }
++
++uint64
++sys_trace(void)
++{
++  int mask;
++  argint(0, &mask);
++  myproc()->mask = mask;
++  return 0;
++}
+diff --git a/user/trace.c b/user/trace.c
+new file mode 100644
+index 0000000..ddf633c
+--- /dev/null
++++ b/user/trace.c
+@@ -0,0 +1,22 @@
++#include "kernel/types.h"
++#include "kernel/stat.h"
++#include "user/user.h"
++
++int
++main(int argc, char *argv[])
++{
++  if(argc < 3){
++    fprintf(2, "Usage: trace mask command [args...]\n");
++    exit(1);
++  }
++
++  if (trace(atoi(argv[1])) < 0) {
++    fprintf(2, "trace: failed to set mask\n");
++    exit(1);
++  }
++
++  exec(argv[2], &argv[2]);
++
++  fprintf(2, "trace: exec %s failed\n", argv[2]);
++  exit(1);
++}
+diff --git a/user/user.h b/user/user.h
+index 29aad59..b8002ab 100644
+--- a/user/user.h
++++ b/user/user.h
+@@ -25,6 +25,7 @@ char *sys_sbrk(int, int);
+ int pause(int);
+ int uptime(void);
+ int sync(void);
++int trace(int);
+ 
+ // ulib.c
+ int stat(const char *, struct stat *);
+diff --git a/user/usys.pl b/user/usys.pl
+index 4d054e8..f9185b5 100755
+--- a/user/usys.pl
++++ b/user/usys.pl
+@@ -43,3 +43,4 @@ entry("sbrk");
+ entry("pause");
+ entry("uptime");
+ entry("sync");
++entry("trace");
