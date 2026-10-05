@@ -176,7 +176,7 @@ syscall(void)
 
     if ((p->mask >> num) & 1) {
       // %d is PID, %s is function name, %d is the return value saved at register a0
-      printk("%d: syscall %s -> %ld\n", p->pid, syscall_names[num], (long)p->trapframe->a0);
+      printk("syscall %s -> %ld\n", syscall_names[num], (long)p->trapframe->a0);
     }
   } else {
     printk("%d %s: unknown sys call %d\n", p->pid, p->name, num);
