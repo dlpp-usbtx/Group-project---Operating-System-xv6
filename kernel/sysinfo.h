@@ -1,19 +1,30 @@
 #include "types.h" 
 #include "param.h"
 
-struct fileinfo {
+struct open_file_info {
     short type;
-    int readable;
-    int writable;
-    int ref;
-    int ref_pids[NPROC];
-    int ref_pid_count;
+    int readable;           // Readable flag (1: readable, 0: not)
+    int writable;           // (1: writable, 0: not)
+    int ref;                // Reference count
+    int ref_pids[NPROC];    // List of PIDs referencing this open file
+    int ref_pid_count;      // Num of procs referencing this file
 };
 
-struct procinfo {
-    int pid;
-    int state;
-    int parent_pid;
-    int sched_count;
+struct proc_info {
+    int pid;                
+    int state;              // Process state
+    int parent_pid;         // Parent process ID
+    int sched_count;        // Number of times scheduled onto CPU
+    int open_fds[NOFILE];   // Array of open FDs
+    int num_open_files;     // Total number of open files for this process
+};
+
+struct sysinfo {
     
+    int num_open_files;                     // Total number of open files system-wide
+    struct open_file_info files[NFILE];     // Detailed information for each open file (NFILE = 100)
+
+    int num_active_procs;                   // Total number of active processes (state != UNUSED)
+    struct proc_info procs[NPROC];          // Detailed information for each active process (NPROC = 64)
+
 }
