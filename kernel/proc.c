@@ -707,7 +707,7 @@ procdump(void)
 
 // Collect system-wide active process metrics
 void
-get_proc_sysinfo(struct sysinfo *info)
+procsinfo(struct sysinfo *info)
 {
   struct proc *p;
   int count = 0;

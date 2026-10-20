@@ -130,7 +130,7 @@ sys_sysinfo(void)
   argaddr(0, &amp;st);
 
   // Gather system metrics into local kernel buffer 
-  get_proc_sysinfo(&info);
+  procsinfo(&info);
 
   struct proc *p = myproc();
 
@@ -139,7 +139,7 @@ sys_sysinfo(void)
   {
     return -1;
   }
-  
+
   return 0;
 
 }
