@@ -119,3 +119,27 @@ sys_trace(void)
   myproc()->mask = mask;
   return 0;
 }
+
+uint64
+sys_sysinfo(void)
+{
+  uint64 st; // User space buffer address for struct sysinfo*
+  struct sysinfo info;
+
+  // Retrieve the 0th argument (user memory buffer pointer) 
+  argaddr(0, &amp;st);
+
+  // Gather system metrics into local kernel buffer 
+  get_proc_sysinfo(&info);
+
+  struct proc *p = myproc();
+
+  // Safely copy collected metrics from kernel space to user space
+  if(copyout(p->pagetable, st, (char *)&info, sizeof(info)) < 0)
+  {
+    return -1;
+  }
+  
+  return 0;
+
+}
