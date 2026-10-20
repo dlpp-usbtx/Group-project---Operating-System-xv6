@@ -5,6 +5,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "defs.h"
+#include "sysinfo.h"
 
 struct cpu cpus[NCPU];
 
@@ -124,6 +125,7 @@ allocproc(void)
 found:
   p->pid = allocpid();
   p->state = USED;
+  p->sched_count = 0;
 
   // Allocate a trapframe page.
   if ((p->trapframe = (struct trapframe *)kalloc()) == 0) {
@@ -451,6 +453,7 @@ scheduler(void)
         // to release its lock and then reacquire it
         // before jumping back to us.
         p->state = RUNNING;
+        p->sched_count ++;
         c->proc = p;
         swtch(&c->context, &p->context);
 
@@ -701,3 +704,52 @@ procdump(void)
     printk("\n");
   }
 }
+
+// Collect system-wide active process metrics
+void
+get_proc_sysinfo(struct sysinfo *info)
+{
+  struct proc *p;
+  int count = 0;
+
+  // Iterate through all process slots in the process table
+  for (p = proc; p < &proc[NPROC]; p++) {
+    acquire(&p->lock);
+
+    // Process only active processes (state != UNUSED)
+    if (p->state != UNUSED) {
+
+      // 1. Record PID and process state
+      info->proc_info[count].pid = p->pid;
+      info->proc_info[count].state = p->state;
+
+      // 2. Retrieve parent process ID
+      if (p->parent != 0) {
+        info->proc_info[count].parent_pid = p->parent->pid;
+      } else {
+        info->proc_info[count].parent_pid = 0;
+      }
+
+      // 3. Scheduling counter
+      info->proc_info[count].sched_count = p->sched_count;
+
+      // 4. Collect list of open file descriptors for this process
+      int num_open_files = 0;
+      for (int fd = 0; fd < NOFILE; fd++) {
+        if (p->ofile[fd] != 0) {
+          info->proc_info[count].open_fds[num_open_files] = fd;
+          num_open_files ++;
+        }
+      }
+      info->proc_info[count].num_open_files = num_open_files;
+
+      count++;
+    }
+
+    release(&p->lock);
+  }
+
+  // Set total count of active processes
+  info->num_active_procs = count;
+}
+
