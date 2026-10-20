@@ -90,6 +90,7 @@ struct proc {
   int pid;              // Process ID
 
   int mask;
+  int sched_count;      // Number of scheduling events
 
   // wait_lock must be held when using this:
   struct proc *parent; // Parent process
