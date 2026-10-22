@@ -6,20 +6,20 @@
 
 struct open_file_info {
     short type;
-    int readable;           // Readable flag (1: readable, 0: not)
-    int writable;           // (1: writable, 0: not)
-    int ref;                // Reference count
-    int ref_pids[NPROC];    // List of PIDs referencing this open file
-    int ref_pid_count;      // Num of procs referencing this file
+    char readable;           // Readable flag (1: readable, 0: not)
+    char writable;           // (1: writable, 0: not)
+    char ref;                // Reference count
+    short ref_pids[NPROC];    // List of PIDs referencing this open file
+    short ref_pid_count;      // Num of procs referencing this file
 };
 
 struct proc_info {
     int pid;                
-    int state;              // Process state
+    char state;              // Process state
     int parent_pid;         // Parent process ID
     int sched_count;        // Number of times scheduled onto CPU
-    int open_fds[NOFILE];   // Array of open FDs
-    int num_open_files;     // Total number of open files for this process
+    char open_fds[NOFILE];   // Array of open FDs
+    char num_open_files;     // Total number of open files for this process
 };
 
 struct sysinfo {
