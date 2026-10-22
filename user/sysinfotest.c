@@ -32,10 +32,11 @@ print_sysinfo(struct sysinfo *info)
   printf("==========================================================\n\n");
 }
 
+static struct sysinfo info;
+
 int
 main(int argc, char *argv[])
 {
-  struct sysinfo info;
 
   printf("--- Scenario 1: Initial sysinfo Call ---\n");
   if(sysinfo(&info) < 0){

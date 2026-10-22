@@ -6,6 +6,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "vm.h"
+#include "sysinfo.h"
 
 uint64
 sys_exit(void)
@@ -124,7 +125,7 @@ uint64
 sys_sysinfo(void)
 {
   uint64 st; // User space buffer address for struct sysinfo*
-  struct sysinfo info;
+  static struct sysinfo info;
 
   // Retrieve the 0th argument (user memory buffer pointer) 
   argaddr(0, &st);
