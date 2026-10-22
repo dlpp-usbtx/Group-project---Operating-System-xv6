@@ -160,7 +160,8 @@ static char *syscall_names[] = {
 [SYS_pause]   "pause",
 [SYS_uptime]  "uptime",
 [SYS_sync]    "sync",
-[SYS_trace]   "trace", 
+[SYS_trace]   "trace",
+[SYS_sysinfo] "sysinfo",
 };
 
 

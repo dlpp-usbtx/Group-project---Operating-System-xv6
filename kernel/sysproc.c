@@ -127,15 +127,16 @@ sys_sysinfo(void)
   struct sysinfo info;
 
   // Retrieve the 0th argument (user memory buffer pointer) 
-  argaddr(0, &amp;st);
+  argaddr(0, &st);
 
   // Gather system metrics into local kernel buffer 
+  filesinfo(&info);
   procsinfo(&info);
 
   struct proc *p = myproc();
 
   // Safely copy collected metrics from kernel space to user space
-  if(copyout(p->pagetable, st, (char *)&info, sizeof(info)) < 0)
+  if(copyout(p->pagetable, p->sz, st, (char *)&info, sizeof(info)) < 0)
   {
     return -1;
   }

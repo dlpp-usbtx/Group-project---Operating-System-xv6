@@ -31,3 +31,5 @@ struct sysinfo {
     struct proc_info procs[NPROC];          // Detailed information for each active process (NPROC = 64)
 
 };
+
+#endif // _SYSINFO_H_
