@@ -720,28 +720,28 @@ procsinfo(struct sysinfo *info)
     if (p->state != UNUSED) {
 
       // 1. Record PID and process state
-      info->proc_info[count].pid = p->pid;
-      info->proc_info[count].state = p->state;
+      info->procs[count].pid = p->pid;
+      info->procs[count].state = p->state;
 
       // 2. Retrieve parent process ID
       if (p->parent != 0) {
-        info->proc_info[count].parent_pid = p->parent->pid;
+        info->procs[count].parent_pid = p->parent->pid;
       } else {
-        info->proc_info[count].parent_pid = 0;
+        info->procs[count].parent_pid = 0;
       }
 
       // 3. Scheduling counter
-      info->proc_info[count].sched_count = p->sched_count;
+      info->procs[count].sched_count = p->sched_count;
 
       // 4. Collect list of open file descriptors for this process
       int num_open_files = 0;
       for (int fd = 0; fd < NOFILE; fd++) {
         if (p->ofile[fd] != 0) {
-          info->proc_info[count].open_fds[num_open_files] = fd;
+          info->procs[count].open_fds[num_open_files] = fd;
           num_open_files ++;
         }
       }
-      info->proc_info[count].num_open_files = num_open_files;
+      info->procs[count].num_open_files = num_open_files;
 
       count++;
     }

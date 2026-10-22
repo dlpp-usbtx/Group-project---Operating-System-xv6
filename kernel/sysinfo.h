@@ -1,3 +1,6 @@
+#ifndef _SYSINFO_H_
+#define _SYSINFO_H_
+
 #include "types.h" 
 #include "param.h"
 
@@ -27,4 +30,4 @@ struct sysinfo {
     int num_active_procs;                   // Total number of active processes (state != UNUSED)
     struct proc_info procs[NPROC];          // Detailed information for each active process (NPROC = 64)
 
-}
+};
