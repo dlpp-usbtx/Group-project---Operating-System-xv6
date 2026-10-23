@@ -28,6 +28,7 @@ int uptime(void);
 int sync(void);
 int trace(int);
 int sysinfo(struct sysinfo *);
+int sleep(int);
 
 // ulib.c
 int stat(const char *, struct stat *);
