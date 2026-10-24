@@ -127,23 +127,21 @@ sys_sysinfo(void)
   uint64 st; // User space buffer address for struct sysinfo*
   static struct sysinfo info;
 
-  // Retrieve the 0th argument (user memory buffer pointer) 
+  // Retrieve the 0th argument (user memory buffer pointer)
   argaddr(0, &st);
 
-  // Gather system metrics into local kernel buffer 
+  // Gather system metrics into local kernel buffer
   filesinfo(&info);
   procsinfo(&info);
 
   struct proc *p = myproc();
 
   // Safely copy collected metrics from kernel space to user space
-  if(copyout(p->pagetable, p->sz, st, (char *)&info, sizeof(info)) < 0)
-  {
+  if (copyout(p->pagetable, p->sz, st, (char *)&info, sizeof(info)) < 0) {
     return -1;
   }
 
   return 0;
-
 }
 
 uint64
@@ -155,35 +153,33 @@ sys_sleep(void)
 
   // Lấy tham số thời gian truyền vào
   argint(0, &n);
-  if(n < 0)
+  if (n < 0)
     n = 0;
 
   acquire(&tickslock);
   ticks0 = ticks;
-  
+
   // Vòng lặp kiểm tra thời gian
-  while(ticks - ticks0 < n){
-    if(p->killed){
+  while (ticks - ticks0 < n) {
+    if (p->killed) {
       release(&tickslock);
       return -1;
     }
-    
+
     // Gán kênh ngủ là địa chỉ của biến ticks hệ thống
     // Điều này bắt buộc phải làm vì hàm sleep() gốc của bạn yêu cầu p->chan != 0
-    p->chan = &ticks; 
-    
+    p->chan = &ticks;
+
     // Nhả khóa tickslock để hệ thống đập ticks tiếp
-    release(&tickslock); 
-    
+    release(&tickslock);
+
     // Gọi hàm sleep không tham số gốc
-    sleep(); 
-    
+    sleep();
+
     // Sau khi thức dậy, khóa lại tickslock để vòng lặp while kiểm tra điều kiện thời gian
-    acquire(&tickslock); 
+    acquire(&tickslock);
   }
-  
+
   release(&tickslock);
   return 0;
 }
-
-

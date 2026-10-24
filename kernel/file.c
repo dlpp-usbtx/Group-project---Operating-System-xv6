@@ -187,10 +187,10 @@ filesinfo(struct sysinfo *info)
   int open_files_count = 0;
 
   acquire(&ftable.lock);
-  for(int i = 0; i < NFILE; i++){
-    if(ftable.file[i].ref > 0){
+  for (int i = 0; i < NFILE; i++) {
+    if (ftable.file[i].ref > 0) {
       struct open_file_info *finfo = &info->files[open_files_count];
-      
+
       // 1. Sao chép thông tin file
       finfo->type = ftable.file[i].type;
       finfo->readable = ftable.file[i].readable;
@@ -199,12 +199,12 @@ filesinfo(struct sysinfo *info)
       finfo->ref_pid_count = 0;
 
       // 2. Tìm danh sách PIDs đang tham chiếu tới file này
-      for(int p = 0; p < NPROC; p++){
-        if(proc[p].state != UNUSED){
+      for (int p = 0; p < NPROC; p++) {
+        if (proc[p].state != UNUSED) {
           acquire(&proc[p].lock);
-          for(int fd = 0; fd < NOFILE; fd++){
-            if(proc[p].ofile[fd] == &ftable.file[i]){
-              if(finfo->ref_pid_count < NPROC){
+          for (int fd = 0; fd < NOFILE; fd++) {
+            if (proc[p].ofile[fd] == &ftable.file[i]) {
+              if (finfo->ref_pid_count < NPROC) {
                 finfo->ref_pids[finfo->ref_pid_count] = proc[p].pid;
                 finfo->ref_pid_count++;
               }

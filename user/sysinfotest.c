@@ -13,19 +13,20 @@ static void
 check(int ok, char *name)
 {
   checks++;
-  if(!ok) failures++;
+  if (!ok)
+    failures++;
   printf("%s: %s\n", ok ? "PASS" : "FAIL", name);
 }
 
 static void
 snapshot(void)
 {
-  if(sysinfo(&info) < 0){
+  if (sysinfo(&info) < 0) {
     printf("FAIL: sysinfo could not collect a snapshot\n");
     exit(1);
   }
-  if(info.num_open_files < 0 || info.num_open_files > NFILE ||
-     info.num_active_procs < 0 || info.num_active_procs > NPROC){
+  if (info.num_open_files < 0 || info.num_open_files > NFILE ||
+      info.num_active_procs < 0 || info.num_active_procs > NPROC) {
     printf("FAIL: invalid snapshot counts\n");
     exit(1);
   }
@@ -34,26 +35,31 @@ snapshot(void)
 static struct proc_info *
 process(int pid)
 {
-  for(int i = 0; i < info.num_active_procs; i++)
-    if(info.procs[i].pid == pid) return &info.procs[i];
+  for (int i = 0; i < info.num_active_procs; i++)
+    if (info.procs[i].pid == pid)
+      return &info.procs[i];
   return 0;
 }
 
 static int
 hasfd(struct proc_info *p, int fd)
 {
-  if(!p || p->num_open_files < 0 || p->num_open_files > NOFILE) return 0;
-  for(int i = 0; i < p->num_open_files; i++)
-    if(p->open_fds[i] == fd) return 1;
+  if (!p || p->num_open_files < 0 || p->num_open_files > NOFILE)
+    return 0;
+  for (int i = 0; i < p->num_open_files; i++)
+    if (p->open_fds[i] == fd)
+      return 1;
   return 0;
 }
 
 static int
 haspid(struct open_file_info *f, int pid)
 {
-  if(f->ref_pid_count < 0 || f->ref_pid_count > NPROC) return 0;
-  for(int i = 0; i < f->ref_pid_count; i++)
-    if(f->ref_pids[i] == pid) return 1;
+  if (f->ref_pid_count < 0 || f->ref_pid_count > NPROC)
+    return 0;
+  for (int i = 0; i < f->ref_pid_count; i++)
+    if (f->ref_pids[i] == pid)
+      return 1;
   return 0;
 }
 
@@ -61,11 +67,11 @@ static int
 files(int type, int readable, int writable, int ref, int pid, int other)
 {
   int n = 0;
-  for(int i = 0; i < info.num_open_files; i++){
+  for (int i = 0; i < info.num_open_files; i++) {
     struct open_file_info *f = &info.files[i];
-    if(f->type == type && f->readable == readable &&
-       f->writable == writable && (int)f->ref == ref &&
-       haspid(f, pid) && (!other || haspid(f, other))) n++;
+    if (f->type == type && f->readable == readable && f->writable == writable &&
+        (int)f->ref == ref && haspid(f, pid) && (!other || haspid(f, other)))
+      n++;
   }
   return n;
 }
@@ -77,9 +83,10 @@ awaitstate(int pid, int state)
   do {
     snapshot();
     struct proc_info *p = process(pid);
-    if(p && p->state == state) return 1;
+    if (p && p->state == state)
+      return 1;
     pause(1);
-  } while(uptime() - start < 100);
+  } while (uptime() - start < 100);
   return 0;
 }
 
@@ -90,91 +97,124 @@ filetests(void)
   int base = info.num_open_files;
   int fd = open("README", O_RDONLY);
   check(fd >= 0, "open README");
-  if(fd < 0) return;
+  if (fd < 0)
+    return;
   snapshot();
   check(info.num_open_files == base + 1 && hasfd(process(getpid()), fd),
         "open adds one entry and records fd");
   int fd2 = open("README", O_RDONLY);
   snapshot();
   check(fd2 >= 0 && info.num_open_files == base + 2 &&
-        files(INODE, 1, 0, 1, getpid(), 0) == 2,
+          files(INODE, 1, 0, 1, getpid(), 0) == 2,
         "two opens create two independent entries");
-  if(fd2 >= 0) close(fd2);
+  if (fd2 >= 0)
+    close(fd2);
   fd2 = dup(fd);
   snapshot();
   check(fd2 >= 0 && info.num_open_files == base + 1 &&
-        files(INODE, 1, 0, 2, getpid(), 0) == 1 &&
-        hasfd(process(getpid()), fd2), "dup shares entry and increments ref");
-  if(fd2 >= 0) close(fd2);
+          files(INODE, 1, 0, 2, getpid(), 0) == 1 &&
+          hasfd(process(getpid()), fd2),
+        "dup shares entry and increments ref");
+  if (fd2 >= 0)
+    close(fd2);
   close(fd);
   snapshot();
   check(info.num_open_files == base && !hasfd(process(getpid()), fd),
         "close restores entry count and removes fd");
 
   int modes[] = {O_RDONLY, O_WRONLY, O_RDWR};
-  for(int i = 0; i < 3; i++){
+  for (int i = 0; i < 3; i++) {
     fd = open("sysinfo.tmp", O_CREATE | modes[i]);
     snapshot();
     check(fd >= 0 && files(INODE, i != 1, i != 0, 1, getpid(), 0) == 1,
-          i == 0 ? "O_RDONLY flags" : i == 1 ? "O_WRONLY flags" : "O_RDWR flags");
-    if(fd >= 0) close(fd);
+          i == 0   ? "O_RDONLY flags"
+          : i == 1 ? "O_WRONLY flags"
+                   : "O_RDWR flags");
+    if (fd >= 0)
+      close(fd);
   }
   unlink("sysinfo.tmp");
 
   int ends[2];
-  if(pipe(ends) < 0){ check(0, "create pipe"); return; }
+  if (pipe(ends) < 0) {
+    check(0, "create pipe");
+    return;
+  }
   snapshot();
   check(info.num_open_files == base + 2 &&
-        files(PIPE, 1, 0, 1, getpid(), 0) == 1 &&
-        files(PIPE, 0, 1, 1, getpid(), 0) == 1,
+          files(PIPE, 1, 0, 1, getpid(), 0) == 1 &&
+          files(PIPE, 0, 1, 1, getpid(), 0) == 1,
         "pipe creates separate read and write entries");
-  close(ends[0]); close(ends[1]);
+  close(ends[0]);
+  close(ends[1]);
 
   snapshot();
   int initial = process(getpid())->num_open_files;
   int opened[NOFILE], n = 0;
-  while(n < NOFILE && (fd = open("README", O_RDONLY)) >= 0)
+  while (n < NOFILE && (fd = open("README", O_RDONLY)) >= 0)
     opened[n++] = fd;
   int extra = open("README", O_RDONLY);
   snapshot();
   check(n == NOFILE - initial && extra == -1 &&
-        process(getpid())->num_open_files == NOFILE, "NOFILE limit");
-  if(extra >= 0) close(extra);
-  while(n) close(opened[--n]);
+          process(getpid())->num_open_files == NOFILE,
+        "NOFILE limit");
+  if (extra >= 0)
+    close(extra);
+  while (n)
+    close(opened[--n]);
   snapshot();
   check(info.num_open_files == base &&
-        process(getpid())->num_open_files == initial, "fd exhaustion cleanup");
+          process(getpid())->num_open_files == initial,
+        "fd exhaustion cleanup");
 }
 
 static void
 forktest(void)
 {
   int ready[2], gate[2];
-  if(pipe(ready) < 0){ check(0, "fork ready pipe"); return; }
-  if(pipe(gate) < 0){
-    close(ready[0]); close(ready[1]); check(0, "fork gate pipe"); return;
+  if (pipe(ready) < 0) {
+    check(0, "fork ready pipe");
+    return;
+  }
+  if (pipe(gate) < 0) {
+    close(ready[0]);
+    close(ready[1]);
+    check(0, "fork gate pipe");
+    return;
   }
   int fd = open("README", O_RDONLY);
-  if(fd < 0){
-    close(ready[0]); close(ready[1]); close(gate[0]); close(gate[1]);
-    check(0, "fork shared file"); return;
+  if (fd < 0) {
+    close(ready[0]);
+    close(ready[1]);
+    close(gate[0]);
+    close(gate[1]);
+    check(0, "fork shared file");
+    return;
   }
   int parent = getpid(), pid = fork();
-  if(pid == 0){
-    close(ready[0]); close(gate[1]);
+  if (pid == 0) {
+    close(ready[0]);
+    close(gate[1]);
     int ok = sysinfo(&info) == 0;
     struct proc_info *p = ok ? process(getpid()) : 0;
-    char result = p && p->parent_pid == parent && p->state == RUNNING && hasfd(p, fd);
+    char result =
+      p && p->parent_pid == parent && p->state == RUNNING && hasfd(p, fd);
     write(ready[1], &result, 1);
     close(ready[1]);
     char token;
     read(gate[0], &token, 1);
-    close(gate[0]); close(fd);
+    close(gate[0]);
+    close(fd);
     exit(result ? 0 : 1);
   }
-  close(ready[1]); close(gate[0]);
-  if(pid < 0){
-    check(0, "fork"); close(ready[0]); close(gate[1]); close(fd); return;
+  close(ready[1]);
+  close(gate[0]);
+  if (pid < 0) {
+    check(0, "fork");
+    close(ready[0]);
+    close(gate[1]);
+    close(fd);
+    return;
   }
   char result = 0;
   check(read(ready[0], &result, 1) == 1 && result,
@@ -200,25 +240,33 @@ runnabletest(void)
 {
   // More CPU-bound children than the default three CPUs. Poll with a deadline.
   int pids[8], n = 0, seen = 0;
-  for(int i = 0; i < 8; i++){
+  for (int i = 0; i < 8; i++) {
     int pid = fork();
-    if(pid < 0) break;
-    if(pid == 0){ for(;;) { /* timer interrupts preempt this process */ } }
+    if (pid < 0)
+      break;
+    if (pid == 0) {
+      for (;;) { /* timer interrupts preempt this process */
+      }
+    }
     pids[n++] = pid;
   }
   int start = uptime();
   do {
     snapshot();
-    for(int i = 0; i < n; i++){
+    for (int i = 0; i < n; i++) {
       struct proc_info *p = process(pids[i]);
-      if(p && p->state == RUNNABLE) seen = 1;
+      if (p && p->state == RUNNABLE)
+        seen = 1;
     }
-    if(seen) break;
+    if (seen)
+      break;
     pause(1);
-  } while(uptime() - start < 100);
+  } while (uptime() - start < 100);
   check(n == 8 && seen, "multiple children expose RUNNABLE state");
-  for(int i = 0; i < n; i++) kill(pids[i]);
-  for(int i = 0; i < n; i++) wait(0);
+  for (int i = 0; i < n; i++)
+    kill(pids[i]);
+  for (int i = 0; i < n; i++)
+    wait(0);
 }
 
 int
@@ -230,8 +278,9 @@ main(void)
   check(p && hasfd(p, 0) && hasfd(p, 1) && hasfd(p, 2),
         "initial stdin/stdout/stderr descriptors");
   int devices = 0;
-  for(int i = 0; i < info.num_open_files; i++)
-    if(info.files[i].type == DEVICE && haspid(&info.files[i], getpid())) devices++;
+  for (int i = 0; i < info.num_open_files; i++)
+    if (info.files[i].type == DEVICE && haspid(&info.files[i], getpid()))
+      devices++;
   check(devices == 1, "initial console is one shared DEVICE entry");
   check(p && p->state == RUNNING, "calling process is RUNNING");
   filetests();
@@ -240,16 +289,19 @@ main(void)
   snapshot();
   p = process(getpid());
   int before = p ? p->sched_count : -1;
-  for(int i = 0; i < 5; i++) pause(1);
+  for (int i = 0; i < 5; i++)
+    pause(1);
   snapshot();
   p = process(getpid());
   check(before >= 0 && p && p->sched_count > before,
         "sched_count increases after repeated pause");
   // Run last: a broken implementation may corrupt the executable at address 0.
-  check(sysinfo((struct sysinfo *)~(uint64)0) == -1, "invalid high pointer returns -1");
+  check(sysinfo((struct sysinfo *)~(uint64)0) == -1,
+        "invalid high pointer returns -1");
   check(sysinfo(0) == -1, "null pointer returns -1");
   snapshot();
   check(process(getpid()) != 0, "sysinfo still works after invalid pointers");
-  printf("sysinfotest: %d/%d passed, %d failed\n", checks - failures, checks, failures);
+  printf("sysinfotest: %d/%d passed, %d failed\n", checks - failures, checks,
+         failures);
   exit(failures ? 1 : 0);
 }

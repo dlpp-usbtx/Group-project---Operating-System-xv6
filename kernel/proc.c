@@ -453,7 +453,7 @@ scheduler(void)
         // to release its lock and then reacquire it
         // before jumping back to us.
         p->state = RUNNING;
-        p->sched_count ++;
+        p->sched_count++;
         c->proc = p;
         swtch(&c->context, &p->context);
 
@@ -738,7 +738,7 @@ procsinfo(struct sysinfo *info)
       for (int fd = 0; fd < NOFILE; fd++) {
         if (p->ofile[fd] != 0) {
           info->procs[count].open_fds[num_open_files] = fd;
-          num_open_files ++;
+          num_open_files++;
         }
       }
       info->procs[count].num_open_files = num_open_files;
@@ -752,4 +752,3 @@ procsinfo(struct sysinfo *info)
   // Set total count of active processes
   info->num_active_procs = count;
 }
-
