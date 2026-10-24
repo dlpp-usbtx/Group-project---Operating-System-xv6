@@ -32,7 +32,8 @@ class QEMU(object):
         self.output = ""
         self.outbytes = bytearray()
         self.reported = 0
-        time.sleep(1)
+        # Wait for the guest shell before sending a command; boot time varies.
+        self.monitor(r'^\$ ', timeout=30)
 
     def reset_fs(self):
         try:
@@ -72,6 +73,11 @@ class QEMU(object):
 
     def stop(self):
         self.proc.terminate()
+        try:
+            self.proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            self.proc.wait()
 
     def read(self):
         while True:
