@@ -151,7 +151,7 @@ sys_sleep(void)
   uint ticks0;
   struct proc *p = myproc();
 
-  // Lấy tham số thời gian truyền vào
+  // Retrieve the number of ticks to sleep from the first argument
   argint(0, &n);
   if (n < 0)
     n = 0;
@@ -159,24 +159,22 @@ sys_sleep(void)
   acquire(&tickslock);
   ticks0 = ticks;
 
-  // Vòng lặp kiểm tra thời gian
+  // Loop until the specified number of ticks have passed
   while (ticks - ticks0 < n) {
     if (p->killed) {
       release(&tickslock);
       return -1;
     }
 
-    // Gán kênh ngủ là địa chỉ của biến ticks hệ thống
-    // Điều này bắt buộc phải làm vì hàm sleep() gốc của bạn yêu cầu p->chan != 0
+    // Set the sleep channel to the system ticks variable p->chan != 0
     p->chan = &ticks;
 
-    // Nhả khóa tickslock để hệ thống đập ticks tiếp
+    // Release the tickslock before calling sleep to avoid deadlocks
     release(&tickslock);
 
-    // Gọi hàm sleep không tham số gốc
     sleep();
 
-    // Sau khi thức dậy, khóa lại tickslock để vòng lặp while kiểm tra điều kiện thời gian
+    // Reacquire the tickslock after waking up to check the condition again
     acquire(&tickslock);
   }
 

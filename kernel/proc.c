@@ -716,24 +716,24 @@ procsinfo(struct sysinfo *info)
   for (p = proc; p < &proc[NPROC]; p++) {
     acquire(&p->lock);
 
-    // Process only active processes (state != UNUSED)
+    // Process only active processes
     if (p->state != UNUSED) {
 
-      // 1. Record PID and process state
+      // Record PID and process state
       info->procs[count].pid = p->pid;
       info->procs[count].state = p->state;
 
-      // 2. Retrieve parent process ID
+      // Retrieve parent process ID
       if (p->parent != 0) {
         info->procs[count].parent_pid = p->parent->pid;
       } else {
         info->procs[count].parent_pid = 0;
       }
 
-      // 3. Scheduling counter
+      // Scheduling counter
       info->procs[count].sched_count = p->sched_count;
 
-      // 4. Collect list of open file descriptors for this process
+      // List of open file descriptors for this process
       int num_open_files = 0;
       for (int fd = 0; fd < NOFILE; fd++) {
         if (p->ofile[fd] != 0) {
