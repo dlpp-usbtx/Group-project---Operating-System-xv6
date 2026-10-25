@@ -236,6 +236,108 @@ forktest(void)
 }
 
 static void
+dupchaintest(void)
+{
+  int fd = open("README", O_RDONLY);
+  if (fd < 0) {
+    check(0, "dup chain: open README");
+    return;
+  }
+  int fd2 = dup(fd);
+  int fd3 = fd2 >= 0 ? dup(fd2) : -1;
+  snapshot();
+  check(fd2 >= 0 && fd3 >= 0 && files(INODE, 1, 0, 3, getpid(), 0) == 1 &&
+          hasfd(process(getpid()), fd3),
+        "two dups raise ref to 3 on a single entry");
+  if (fd3 >= 0)
+    close(fd3);
+  if (fd2 >= 0)
+    close(fd2);
+  close(fd);
+}
+
+static void
+pipeforktest(void)
+{
+  int p[2];
+  if (pipe(p) < 0) {
+    check(0, "pipe+fork: create pipe");
+    return;
+  }
+  int parent = getpid(), pid = fork();
+  if (pid < 0) {
+    check(0, "pipe+fork: fork");
+    close(p[0]);
+    close(p[1]);
+    return;
+  }
+  if (pid == 0) {
+    // Child result goes back through the exit status (no extra pipe needed).
+    snapshot();
+    int ok = files(PIPE, 1, 0, 2, parent, getpid()) == 1 &&
+             files(PIPE, 0, 1, 2, parent, getpid()) == 1;
+    close(p[0]);
+    close(p[1]);
+    exit(ok ? 0 : 1);
+  }
+  int status = -1;
+  check(wait(&status) == pid && status == 0,
+        "pipe+fork: both pipe ends have ref=2 and list both PIDs");
+  snapshot();
+  check(files(PIPE, 1, 0, 1, parent, 0) == 1 &&
+          files(PIPE, 0, 1, 1, parent, 0) == 1,
+        "pipe+fork: refs drop back to 1 after child exits");
+  close(p[0]);
+  close(p[1]);
+}
+
+static void
+sleepertest(void)
+{
+#define NSLEEP 4
+  int gate[2], pids[NSLEEP], n = 0, base, sleeping = 0, reaped = 0;
+  if (pipe(gate) < 0) {
+    check(0, "sleepers: create pipe");
+    return;
+  }
+  snapshot();
+  base = info.num_active_procs;
+  for (int i = 0; i < NSLEEP; i++) {
+    int pid = fork();
+    if (pid < 0)
+      break;
+    if (pid == 0) {
+      close(gate[1]);
+      char c;
+      read(gate[0], &c, 1);  // blocks until the writer end is closed
+      exit(0);
+    }
+    pids[n++] = pid;
+  }
+  close(gate[0]);
+  for (int i = 0; i < n; i++)
+    awaitstate(pids[i], SLEEPING);
+  snapshot();
+  for (int i = 0; i < n; i++) {
+    struct proc_info *q = process(pids[i]);
+    if (q && q->state == SLEEPING)
+      sleeping++;
+  }
+  check(n == NSLEEP && sleeping == NSLEEP,
+        "four children are SLEEPING at the same time");
+  check(info.num_active_procs == base + NSLEEP,
+        "num_active_procs grows by the number of children");
+  close(gate[1]);  // last writer closed: all readers get EOF
+  for (int i = 0; i < n; i++)
+    if (wait(0) > 0)
+      reaped++;
+  snapshot();
+  check(reaped == NSLEEP && info.num_active_procs == base,
+        "all sleepers reaped and process count back to base");
+#undef NSLEEP
+}
+
+static void
 runnabletest(void)
 {
   // More CPU-bound children than the default three CPUs. Poll with a deadline.
@@ -284,7 +386,10 @@ main(void)
   check(devices == 1, "initial console is one shared DEVICE entry");
   check(p && p->state == RUNNING, "calling process is RUNNING");
   filetests();
+  dupchaintest();
   forktest();
+  pipeforktest();
+  sleepertest();
   runnabletest();
   snapshot();
   p = process(getpid());
