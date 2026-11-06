@@ -24,3 +24,4 @@
 #define SYS_trace  23
 #define SYS_sysinfo 24
 #define SYS_sleep   25
+#define SYS_pgaccess 26

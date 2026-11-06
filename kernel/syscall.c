@@ -106,6 +106,7 @@ extern uint64 sys_sync(void);
 extern uint64 sys_trace(void);
 extern uint64 sys_sysinfo(void);
 extern uint64 sys_sleep(void);
+extern uint64 sys_pgaccess(void);
 
 // An array mapping syscall numbers from syscall.h
 // to the function that handles the system call.
@@ -136,6 +137,7 @@ static uint64 (*syscalls[])(void) = {
   [SYS_trace]   = sys_trace,
   [SYS_sysinfo] = sys_sysinfo,
   [SYS_sleep]   = sys_sleep,
+  [SYS_pgaccess] = sys_pgaccess,
   // clang-format on
 };
 
@@ -165,6 +167,7 @@ static char *syscall_names[] = {
 [SYS_trace]   "trace", 
 [SYS_sysinfo] "sysinfo",
 [SYS_sleep] "sleep",
+[SYS_pgaccess] "pgaccess",
 };
 
 void

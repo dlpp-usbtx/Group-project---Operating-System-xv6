@@ -46,3 +46,4 @@ entry("sync");
 entry("trace");
 entry("sysinfo");
 entry("sleep");
+entry("pgaccess");

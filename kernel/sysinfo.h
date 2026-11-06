@@ -23,6 +23,7 @@ struct proc_info {
 };
 
 struct sysinfo {
+  uint64 freemem; // Total free memory in bytes
   int num_open_files; // Total number of open files system-wide
   struct open_file_info files[NFILE]; // Information for each open file (NFILE = 100)
   int num_active_procs; // Total number of active processes currently in the system
