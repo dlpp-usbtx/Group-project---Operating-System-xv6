@@ -489,3 +489,36 @@ ismapped(pagetable_t pagetable, uint64 va)
   }
   return 0;
 }
+
+// Help to recursively render a table, 
+// organized by level (level = 2, 1, 0)
+void vmprint_level(pagetable_t pagetable, int level) {
+  // go through 512 entries of the page table at current level
+  for(int i = 0; i < 512; i++){
+    pte_t pte = pagetable[i];
+    // process only valid PTEs (PTE_V)
+    if(pte & PTE_V){
+      // indent ".. " according to the depth of tree structure
+      if(level == 2) printk("..%d: ", i);
+      else if(level == 1) printk(".. ..%d: ", i);
+      else if(level == 0) printk(".. .. ..%d: ", i);
+      
+      // get physical address PA from PTE
+      uint64 pa = PTE2PA(pte);
+      printk("pte %p pa %p\n", (void *)pte, (void *)pa);
+      
+      // if not leaf page
+      if(level > 0 && (pte & (PTE_R|PTE_W|PTE_X)) == 0){
+        // recurse to next level page table
+        vmprint_level((pagetable_t)pa, level - 1);
+      }
+    }
+  }
+}
+
+// main vmprint function
+void 
+vmprint(pagetable_t pagetable) 
+{ 
+  vmprint_level(pagetable, 2); 
+}
