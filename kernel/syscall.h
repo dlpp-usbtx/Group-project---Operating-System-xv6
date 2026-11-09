@@ -25,3 +25,4 @@
 #define SYS_sysinfo 24
 #define SYS_sleep   25
 #define SYS_pgaccess 26
+#define SYS_setvmprint 27

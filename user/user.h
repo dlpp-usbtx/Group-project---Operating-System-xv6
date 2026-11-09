@@ -30,6 +30,7 @@ int trace(int);
 int sysinfo(struct sysinfo *);
 int sleep(int);
 int pgaccess(void *base,int len, void *mask);
+int setvmprint(void);
 
 // ulib.c
 int stat(const char *, struct stat *);

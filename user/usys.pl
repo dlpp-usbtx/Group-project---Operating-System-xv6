@@ -47,3 +47,4 @@ entry("trace");
 entry("sysinfo");
 entry("sleep");
 entry("pgaccess");
+entry("setvmprint");
