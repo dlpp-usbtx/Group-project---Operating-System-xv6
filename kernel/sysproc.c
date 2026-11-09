@@ -223,3 +223,11 @@ sys_pgaccess(void)
 
   return 0;
 }
+
+uint64
+sys_setvmprint(void)
+{
+  struct proc *p = myproc();
+  p->vmprint_on = 1;
+  return 0;
+}
