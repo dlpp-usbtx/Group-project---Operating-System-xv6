@@ -137,6 +137,13 @@ kexec(char *path, char **argv)
   p->trapframe->sp = sp;         // initial stack pointer
   proc_freepagetable(oldpagetable, oldsz);
 
+  // Check flag before print
+  if(p->vmprint_on){
+    printk("page table %p\n", p->pagetable);
+    vmprint(p->pagetable);
+    p->vmprint_on = 0;           // reset flag
+  }
+
   return argc; // this ends up in a0, the first argument to main(argc, argv)
 
 bad:

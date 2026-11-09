@@ -126,6 +126,7 @@ found:
   p->pid = allocpid();
   p->state = USED;
   p->sched_count = 0;
+  p->vmprint_on = 0; // default not print page table
 
   // Allocate a trapframe page.
   if ((p->trapframe = (struct trapframe *)kalloc()) == 0) {
