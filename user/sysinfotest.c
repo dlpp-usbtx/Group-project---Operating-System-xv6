@@ -1,5 +1,7 @@
 #include "kernel/types.h"
 #include "kernel/fcntl.h"
+#include "kernel/param.h"
+#include "kernel/riscv.h"
 #include "kernel/sysinfo.h"
 #include "user/user.h"
 
@@ -34,6 +36,52 @@ snapshot(void)
     printf("FAIL: invalid snapshot counts\n");
     exit(1);
   }
+}
+
+static void
+freememtest(void)
+{
+  uint64 before, allocated, released;
+  int pages = 4;
+  char *buf;
+
+  snapshot();
+  before = info.freemem;
+  check(before > 0 && before % PGSIZE == 0,
+        "freemem starts positive and page-aligned");
+
+  buf = sbrk(pages * PGSIZE);
+  check(buf != SBRK_ERROR, "sbrk allocates memory for freemem test");
+  if (buf == SBRK_ERROR)
+    return;
+  for (int i = 0; i < pages; i++)
+    buf[i * PGSIZE] = (char)i;
+  snapshot();
+  allocated = info.freemem;
+  check(before >= allocated && before - allocated >= (uint64)pages * PGSIZE,
+        "freemem decreases after touching allocated pages");
+
+  sbrk(-pages * PGSIZE);
+  snapshot();
+  released = info.freemem;
+  check(released >= allocated && released + PGSIZE >= before,
+        "freemem returns after releasing allocated pages");
+
+  int pid = fork();
+  if (pid == 0) {
+    char *child = sbrk(2 * PGSIZE);
+    if (child != SBRK_ERROR) {
+      child[0] = 1;
+      child[PGSIZE] = 2;
+    }
+    exit(child != SBRK_ERROR ? 0 : 1);
+  }
+  int status = -1;
+  check(pid > 0 && wait(&status) == pid && status == 0,
+        "child allocation is released after exit and wait");
+  snapshot();
+  check(info.freemem + 2 * PGSIZE >= before,
+        "freemem returns near its pre-fork value");
 }
 
 // Return the proc_info for the given PID
@@ -388,6 +436,7 @@ main(void)
   check(p && p->state == RUNNING, "calling process is RUNNING");
   
   filetests();
+  freememtest();
   dupchaintest();
   forktest();
   pipeforktest();

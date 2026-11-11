@@ -43,6 +43,17 @@ pgaccess_test()
   if (abits != ((1 << 1) | (1 << 2) | (1 << 30)))
     err("incorrect access bits set");
 
+  if (pgaccess(buf, 32, &abits) < 0 || abits != 0)
+    err("access bits were not cleared after reporting");
+
+  volatile char readback = buf[PGSIZE * 5];
+  (void)readback;
+  if (pgaccess(buf, 32, &abits) < 0 || abits != (1 << 5))
+    err("read access did not set the corresponding bit");
+
+  if (pgaccess((void *)MAXVA, 1, &abits) == 0)
+    err("did not return -1 for an unmapped page");
+
   if (pgaccess(buf, 65, &abits) == 0)
     err("did not return -1 when exceeding max pages limit");
 
