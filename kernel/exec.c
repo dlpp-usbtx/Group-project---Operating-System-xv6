@@ -139,7 +139,6 @@ kexec(char *path, char **argv)
 
   // Check flag before print
   if(p->vmprint_on){
-    printk("page table %p\n", p->pagetable);
     vmprint(p->pagetable);
     p->vmprint_on = 0;           // reset flag
   }

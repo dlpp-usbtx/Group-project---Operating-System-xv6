@@ -493,6 +493,7 @@ ismapped(pagetable_t pagetable, uint64 va)
 // Help to recursively render a table, 
 // organized by level (level = 2, 1, 0)
 void vmprint_level(pagetable_t pagetable, int level) {
+  printk("page table %p\n", (void *)pagetable);
   // go through 512 entries of the page table at current level
   for(int i = 0; i < 512; i++){
     pte_t pte = pagetable[i];
