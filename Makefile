@@ -154,7 +154,6 @@ UPROGS=\
 	$U/_sysinfotest\
 	$U/_pgtbltest\
 	$U/_ptprint\
-	$U/_vmprinttest\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

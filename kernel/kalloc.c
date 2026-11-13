@@ -81,7 +81,7 @@ kalloc(void)
   return (void *)r;
 }
 
-// Trả về số byte bộ nhớ vật lý còn trống
+// Return the number of free physical-memory bytes.
 uint64
 kfreemem(void)
 {

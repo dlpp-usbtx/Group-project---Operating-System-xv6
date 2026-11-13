@@ -72,6 +72,7 @@ pgaccess_edge_test()
 
   testname = "pgaccess_edge_test";
   pages = malloc(64 * PGSIZE);
+  // allocate 64 pages
   if (pages == 0)
     err("64-page allocation failed");
 
@@ -85,26 +86,35 @@ pgaccess_edge_test()
   pages[63 * PGSIZE] = 1;
   if (pgaccess(pages, 64, &bits) < 0 || bits != (1ULL << 63))
     err("bit 63 was not reported by a 64-page scan");
-
+  // reject zero or negative page counts
   if (pgaccess(pages, 0, &bits) == 0 ||
       pgaccess(pages, -1, &bits) == 0)
     err("zero or negative page count was accepted");
-
+  // accept valid page counts around byte boundaries
   if (pgaccess(pages, 1, &bits) < 0 ||
       pgaccess(pages, 8, &bits) < 0 ||
       pgaccess(pages, 9, &bits) < 0)
     err("valid page-count boundary was rejected");
 
-  char *result_pages = malloc(2 * PGSIZE);
+  char *result_pages = malloc(3 * PGSIZE);
+  // allocate 3 pages for the result buffer
   if (result_pages == 0)
     err("result-buffer allocation failed");
-  result_pages[0] = 1;
-  result_pages[PGSIZE] = 1;
-  char *crossing = result_pages + PGSIZE - 4;
-  for (int i = 0; i < 8; i++)
-    crossing[i] = 0;
+
+  char *aligned = (char *)PGROUNDUP((uint64)result_pages);
+  char *crossing = aligned + PGSIZE - 4;
+  if (pgaccess(pages, 64, &bits) < 0)
+    err("could not clear access bits");
+
+  pages[0] = 1;
+  pages[63 * PGSIZE] = 2;
+  memset(crossing, 0, sizeof(bits));
+  // verify the result can be copied across a page boundary
   if (pgaccess(pages, 64, crossing) < 0)
     err("result buffer crossing a page boundary was rejected");
+  memmove(&bits, crossing, sizeof(bits));
+  if (bits != ((1ULL << 0) | (1ULL << 63)))
+    err("incorrect result across page boundary");
 
   free(result_pages);
   free(pages);
